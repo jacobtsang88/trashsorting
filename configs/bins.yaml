@@ -1,0 +1,74 @@
+# ==============================================================================
+# STEP ZERO: SAN JOSÉ, CA (RECYCLE PLUS) TRASH SORTING RULES
+# Rule of thumb: When unsure, default to GARBAGE (San José sorts food/organics
+# out of the garbage cart at their processing facility).
+# ==============================================================================
+
+# --- 1. RECYCLABLE (Blue/Gray Recycle Cart) ---
+# General rule: Clean, empty, and dry containers + clean paper/cardboard.
+# - Plastic bottles, jugs, tubs, and rigid plastic containers (labeled #1–#7)
+# - Aluminum, steel, and tin cans (empty and lightly rinsed)
+# - Glass bottles and jars (empty and lightly rinsed)
+# - Clean paper (mail, magazines, newspapers, office paper)
+# - Clean cardboard (flattened boxes, cereal boxes)
+
+# --- 2. COMPOST (Yard Trimmings ONLY - Usually Green/Street Pile) ---
+# Important San José quirk: Most single-family homes do NOT put food scraps
+# or food-soiled paper in a green cart. Yard trimmings go in a separate
+# street pile or yard trimmings cart; food scraps go in the Garbage cart
+# (where the city sorts and composts them at a facility).
+# - Leaves, grass clippings, branches, and garden prunings ONLY.
+
+# --- 3. GARBAGE (Black/Gray Garbage Cart) ---
+# General rule: Food scraps, soiled paper, soft plastics, and non-recyclables.
+# - ALL food scraps (fruits, veggies, meat, bones, coffee grounds, leftovers)
+# - Food-soiled paper (greasy pizza boxes, used napkins, paper towels)
+# - Disposable coffee cups and lids (often lined/mixed)
+# - Soft plastics, plastic bags, film, and bubble wrap
+# - Chip bags, candy wrappers, and foil pouches
+# - Styrofoam / expanded polystyrene
+# - "Compostable" or bio-plastic cups/utensils (treat as garbage)
+# - Broken ceramics, mirrors, and non-container glass
+
+# ==============================================================================
+# EDGE CASES (San José Specifics)
+# ==============================================================================
+# - Greasy pizza box:      GARBAGE (food-soiled paper goes in garbage to be
+#                          sorted with organics; clean top lid can be RECYCLABLE).
+# - Paper coffee cup:      GARBAGE (lined with plastic/wax).
+# - "Compostable" plastic: GARBAGE (does not break down cleanly in recycling).
+# - Soft plastics / film:  GARBAGE (bundle/bag? Still garbage in curbside bins).
+# - Chip bags / wrappers:  GARBAGE (multi-layer mixed material).
+# - Styrofoam:             GARBAGE (not accepted in curbside recycling).
+# - Dirty containers:      Empty and give a quick scrape/rinse for recycling;
+#                          if heavily coated in grease/food, put in GARBAGE.
+
+# ==============================================================================
+# CLASS -> BIN MAPPING
+# ==============================================================================
+default_bin: garbage
+
+bins:
+  # Recyclable
+  plastic_bottle: recyclable
+  aluminum_can: recyclable
+  glass_bottle: recyclable
+  paper: recyclable
+  cardboard: recyclable
+
+  # Compost (Note: for your prototype, you may want to keep food_waste mapped
+  # to 'compost' conceptually, OR map it to 'garbage' to match San José's cart!)
+  vegetation: compost
+  food_waste: garbage       # Flip to 'compost' if modeling a 3-bin commercial/home pile
+
+  # Garbage
+  paper_cup: garbage
+  chip_bag: garbage
+  styrofoam: garbage
+  soft_plastic: garbage
+  other: garbage
+
+# Runtime thresholds
+settings:
+  conf_threshold: 0.60
+  stability_frames: 4
