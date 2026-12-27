@@ -47,7 +47,7 @@ Before any code, write down my local rules for the three bins in `configs/bins.y
 The iPhone camera is far better than the laptop webcam and is easy to mount pointing down. Three ways to use it, in order:
 
 1. **Continuity Camera (default, now).** Built into macOS Ventura+ / iOS 16+. Same Apple ID on both, Wi-Fi + Bluetooth on, phone locked and stationary on the mount. The iPhone appears as a normal camera, so YOLO still runs on the Mac.
-   - CLI check: `yolo predict model=yolo26n.pt source=2 show=True save=False` ✅ (works; on my Mac the iPhone is camera **2**). Pass the index as a plain number, not `cv2.VideoCapture(2)`.
+   - CLI check: `yolo predict model=yolo26n.pt source=1 show=True save=False` ✅ (works; on my Mac the iPhone is camera **1**). 
    - The index can change (e.g. after plugging in another camera), so keep it in `setup.yaml` as `camera_index`, not hard-coded. `calibrate.py` can list the available indices and show a preview of each.
    - Turn off Center Stage / Portrait / Studio Light effects in the macOS Video Effects menu; they crop, blur, or re-light the frame and would break the fixed drop zone.
    - Check that the feed keeps running with the phone pointed straight down; if it drops, tilt slightly or fall back to option 2.
@@ -61,18 +61,18 @@ A native iOS app with a Core ML export is also possible but is a separate Swift 
 
 ## Architecture
 
-### Primary: motion gate + a single fine-tuned YOLO26 detector
+### Primary: a single fine-tuned YOLO26 detector + stability check
 
 One fine-tuned YOLO model does both localization and categorization. YOLO26 is NMS-free (end-to-end), which also makes the browser port easier: no non-max suppression to rewrite in JavaScript.
 
-New compared to the handheld version: a cheap **motion gate** in front of the model. My hand still enters the frame to place the item, so the app waits until the zone has been still for a moment before trusting any classification.
+**Start simple:** the model labels every frame live; the app only *acts* (bin banner, `on_decision`) once the same label has held for N frames in a row. On a still scene with my hand gone, that alone usually behaves like "use the label once my hand is out of frame." A **motion gate** is an *add-if-needed* upgrade (see Runtime logic).
 
 ```
 Webcam frame ──► crop to drop zone
                      │
                      ▼
-        Motion gate (frame differencing): still for ~0.5–1 s?
-                     │ yes
+       [optional, add if needed] Motion gate: still for ~0.5 s?
+                     │
                      ▼
         YOLO26 (fine-tuned) ──► detections (box, material class, conf)
                      │
@@ -89,7 +89,7 @@ Webcam frame ──► crop to drop zone
         UI overlay (+ later: trigger a bin light / motor)
 ```
 
-The same pipeline exists twice: once in Python (`src/`), once in JavaScript (`web/`). The model file (`.onnx`), `bins.yaml` and `setup.yaml` (exported to JSON) are shared. Frame differencing, thresholding and contours are all available in OpenCV.js, so the motion gate ports directly.
+The same pipeline exists twice: once in Python (`src/`), once in JavaScript (`web/`). The model file (`.onnx`), `bins.yaml` and `setup.yaml` (exported to JSON) are shared. Frame differencing, thresholding and contours are all available in OpenCV.js, so the motion gate (if added) and Option B's locator port directly.
 
 **Class design:** train on **material/item classes** (for example `plastic_bottle`, `aluminum_can`, `glass_bottle`, `paper`, `cardboard`, `food_waste`, `paper_cup`, `chip_bag`, `styrofoam`, `other`), not directly on the 3 bins. Map classes to bins in a config file (`bins.yaml`). Reasons:
 - Recycling rules differ by city, so changing one line of config beats retraining.
@@ -162,20 +162,23 @@ Ultralytics built-ins, adjusted for a top-down camera:
 
 ## Runtime logic
 
-### States
-A small state machine drives the app:
+### Why not just read the live label?
+Watching the screen, I can. But for the app to act on its own (banner, LED, servo, logging) it needs a rule for *when* to take the label, because per-frame labels flicker (`bottle 0.62` → `cup 0.58` → nothing → `bottle 0.65`) and frames where my hand is leaving can get brief confident wrong labels. The stability check is that rule; at 30 FPS, N = 4 frames is ~0.13 s, so it doesn't feel like waiting.
+
+### Version 1 (start here): stability only
+Two states:
 
 | State | Meaning | Moves to |
 |---|---|---|
-| **EMPTY** | Zone matches the empty-surface reference | MOTION when something changes |
-| **MOTION** | Hand or item moving in the zone | SETTLED when still for ~0.5–1 s |
-| **SETTLED** | Still scene: run the model and fill the stability buffer | DECIDED when the stability check passes; EMPTY if the zone is empty after all |
-| **DECIDED** | Show and hold the result; fire `on_decision(bin)` once | MOTION if something moves (item removed or adjusted) |
+| **WATCHING** | Run the model every frame, fill the stability buffer; live labels shown | DECIDED when the same class wins N frames in a row |
+| **DECIDED** | Show and hold the result; fire `on_decision(bin)` once | WATCHING after K frames (~0.5 s) of "No object" (item removed) |
 
-### Motion gate
+### Version 2 (add only if needed): motion gate
+Add this only if testing shows early or wrong decisions while my hand is still in the zone, e.g. the model confidently labels the item mid-placement, or the hand itself gets labeled.
 - Compare each frame with the previous one inside the zone (grayscale, slight blur, absolute difference, threshold).
-- "Still" means the changed-pixel fraction stays under a small threshold for the settle time.
-- Re-capture the empty-surface reference automatically when the zone has been empty and still for a while, so slow lighting changes don't break it.
+- "Still" means the changed-pixel fraction stays under a small threshold for a settle time (~0.3–0.5 s).
+- Only fill the stability buffer while still; any motion clears it. A DECIDED result also resets on motion (item removed or adjusted).
+- If Option B is used, re-capture the empty-surface reference automatically when the zone has been empty and still for a while, so slow lighting changes don't break it.
 
 ### Confidence threshold and "No Object"
 - `CONF_THRESHOLD = 0.60`: ignore any detection below it.
@@ -184,11 +187,11 @@ A small state machine drives the app:
 - With no passing detection, the state is **"No object"**.
 
 ### Temporal stability
-- Keep a rolling buffer of the last **N = 3–5** frame results while SETTLED (start at 4, tune).
+- Keep a rolling buffer of the last **N = 3–5** frame results (start at 4, tune). With the motion gate, only while still.
 - Emit a decision only when the **same class** wins every frame in the buffer (or ≥N−1 of N, if strict matching is too jittery).
-- Hold the decision until the zone changes again, so it doesn't re-trigger over and over.
+- Hold the decision until the item is removed (K frames of "No object", or motion if the gate is added), so it doesn't re-trigger over and over.
 - Optional: smooth confidence with an EMA across frames.
-- In the browser, buffer by **frames processed**, not wall-clock time, since FPS will be lower. (The motion settle time can still use wall-clock time.)
+- In the browser, buffer by **frames processed**, not wall-clock time, since FPS will be lower. (A motion settle time, if added, can still use wall-clock time.)
 
 ### Output
 - **Python:** OpenCV window with the drop-zone outline, box, class name, bin label, confidence, current state, and a colored bin banner (🔵 Recyclable / 🟢 Compost / ⚫ Garbage).
@@ -202,7 +205,7 @@ A small state machine drives the app:
 | Piece | Python version | Browser version |
 |---|---|---|
 | Camera | `cv2.VideoCapture(camera_index)` (iPhone via Continuity Camera) | `getUserMedia` → `<video>`, frames via OpenCV.js (`cv.VideoCapture`). On the Mac, pick the iPhone with `deviceId`; on the iPhone itself, request the rear camera (`facingMode: "environment"`) |
-| Zone crop + motion gate | `motion.py`, `setup.yaml` | `motion.js`, `setup.json`, same OpenCV calls in OpenCV.js |
+| Zone crop (+ motion gate if added) | `motion.py`, `setup.yaml` | `motion.js`, `setup.json`, same OpenCV calls in OpenCV.js |
 | Preprocessing | resize/letterbox, BGR→RGB, normalize | same steps in OpenCV.js — **must match Python exactly** |
 | Inference | Ultralytics / ONNX Runtime | ONNX Runtime Web (WASM; WebGPU where available) |
 | Stabilizer + bins | `stabilizer.py`, `bins.yaml` | `stabilizer.js`, `bins.json` (exported from yaml) |
@@ -225,7 +228,7 @@ trashsorting/
 ├── configs/
 │   ├── data.yaml            # YOLO dataset config (paths, class names)
 │   ├── bins.yaml            # class → bin mapping, thresholds (conf, N frames)
-│   └── setup.yaml           # camera_index, camera resolution, drop-zone coords, motion thresholds, settle time
+│   └── setup.yaml           # camera_index, camera resolution, drop-zone coords, (motion thresholds, settle time if added)
 ├── data/                    # (gitignored) raw + processed datasets, empty-surface reference
 ├── scripts/
 │   ├── calibrate.py         # list/preview camera indices, mark the drop zone, save the empty-surface reference
@@ -235,7 +238,7 @@ trashsorting/
 │   ├── capture.py           # top-down capture tool for custom images
 │   └── export_configs.py    # bins.yaml + setup.yaml → web/*.json
 ├── src/
-│   ├── motion.py            # zone crop, frame differencing, settle detection, background reference
+│   ├── motion.py            # zone crop; (optional) frame differencing / settle detection
 │   ├── detector.py          # YOLO26 wrapper (primary)
 │   ├── locator.py           # Option B: background-subtraction crop
 │   ├── classifier.py        # Option B: crop classifier
@@ -255,7 +258,7 @@ trashsorting/
 ├── train.py
 └── tests/
     ├── test_stabilizer.py   # voting/threshold logic (reuse cases for JS)
-    └── test_motion.py       # state transitions on recorded frame sequences
+    └── test_motion.py       # (if motion gate added) state transitions on recorded frame sequences
 ```
 
 ---
@@ -267,13 +270,13 @@ Assumes about 5–8 hours a week. Adjust freely.
 | # | Milestone | Done when… | Time |
 |---|---|---|---|
 | 0 | **Rules + setup:** write bin rules; environment; Ultralytics installed. ~~Pretrained YOLO26n runs on the iPhone feed via Continuity Camera (`source=2`)~~ ✅. **Mount the iPhone top-down**, pick the surface and lighting, mark the drop zone. Pretrained YOLO26n runs on the top-down feed with items lying in the zone (COCO "bottle", "cup", "banana"). | Boxes appear live on items lying on the surface. | Week 1 |
-| 1 | **Baseline demo (Python):** calibration script; motion gate + state machine; confidence threshold + N-frame stabilizer + bin overlay, using pretrained COCO classes mapped to bins. Write `test_stabilizer.py` and `test_motion.py`. | Placing an item gives one stable decision after the hand leaves; removing it resets to "No object"; tests pass. | Weeks 1–2 |
+| 1 | **Baseline demo (Python):** calibration script (camera index + drop zone); confidence threshold + N-frame stabilizer + WATCHING/DECIDED states + bin overlay, using pretrained COCO classes mapped to bins. Write `test_stabilizer.py`. Note any early/wrong decisions while the hand is in frame; add the motion gate only if they happen. | Placing an item gives one stable decision after the hand leaves; removing it resets to "No object"; tests pass. | Weeks 1–2 |
 | 2 | **Data prep:** download TACO + RealWaste (+ TrashNet optional), convert/remap, finalize class list and `bins.yaml`. | `data.yaml` loads; class counts checked. | Weeks 2–3 |
 | 2b | *(Recommended side-quest)* **Own classifier:** fine-tune MobileNetV3 on RealWaste in my own PyTorch loop; compare with YOLO26n-cls. Teaches transfer learning, and becomes the Option B classifier. | Test accuracy + confusion matrix for both. | +1 week, parallel to 3 |
 | 3 | **Custom capture:** build the capture tool; record crushed, crumpled, rotated, transparent/white items top-down, plus negatives (empty, shadows, hand only); pre-label from contours or a model, then correct. | 50–150 labeled images per class, split by session. | Weeks 3–5 |
 | 4 | **Fine-tune:** Stage A then Stage B; read the confusion matrix; collect more of the worst classes. | Bin-level errors understood and reduced. | Weeks 5–6 |
-| 5 | **Integrate, tune, evaluate (Python):** swap the fine-tuned model into the app; tune `CONF_THRESHOLD`, N, and the motion thresholds on held-out clips; measure bin accuracy; build Option B (locator + classifier from 2b) and compare on the same clips; pick one. | ≥80% bin accuracy, ≥15 FPS, decision within ~1.5 s; Option A vs. B decided. | Weeks 6–7 |
-| 6 | **Browser port:** export ONNX; build `web/` with OpenCV.js + ONNX Runtime Web; port motion gate, stabilizer and overlay; match preprocessing and camera resolution; test at 320/416/640. | Runs in Chrome with no backend, ≥10 FPS, agrees with Python on the test clips. | Weeks 7–9 |
+| 5 | **Integrate, tune, evaluate (Python):** swap the fine-tuned model into the app; tune `CONF_THRESHOLD`, N, K (and motion thresholds, if added) on held-out clips; measure bin accuracy; build Option B (locator + classifier from 2b) and compare on the same clips; pick one. | ≥80% bin accuracy, ≥15 FPS, decision within ~1.5 s; Option A vs. B decided. | Weeks 6–7 |
+| 6 | **Browser port:** export ONNX; build `web/` with OpenCV.js + ONNX Runtime Web; port stabilizer, overlay (and motion gate, if added); match preprocessing and camera resolution; test at 320/416/640. | Runs in Chrome with no backend, ≥10 FPS, agrees with Python on the test clips. | Weeks 7–9 |
 | 6b | *(Optional)* **On-device iPhone:** host `web/` on HTTPS (e.g. GitHub Pages); open it in Safari on the iPhone; rear camera, `playsinline`; check FPS and accuracy on the phone. | Works on the iPhone with no Mac, ≥10 FPS. | After 6 |
 | 7 | *(Optional)* **Multiple items:** classify each item in the zone separately instead of "one at a time". | Two separated items each get their own correct label. | Week 10+ |
 | 8 | *(Optional)* **Hardware / polish:** `on_decision` → LEDs/servo (serial or Web Serial); INT8 quantization; phone-friendly page. | Whatever's fun. | Week 10+ |
@@ -288,7 +291,7 @@ Assumes about 5–8 hours a week. Adjust freely.
 |---|---|
 | Domain gap (TACO outdoor litter ≠ my indoor surface) | Weight own top-down captures heavily in Stage B |
 | Few compost examples in TACO | Add RealWaste Food Organics / Vegetation; capture real food scraps |
-| Classifying while the hand is still in frame | Motion gate: only classify once the zone has been still for the settle time |
+| Classifying while the hand is still in frame | N-frame stability first; add the motion gate if it still happens |
 | Shadows or glare detected as objects / merged into crops | Even lighting, matte surface, shadow-only negatives, shadow augmentation; boxes labeled without shadows |
 | Transparent or white items blend into the surface | Mid-gray/dark mat; extra captures of these items; check them specifically in the confusion matrix |
 | iPhone feed drops or camera index changes | Phone on charger and locked; `camera_index` in `setup.yaml`; preview indices in `calibrate.py`; streaming app as fallback |
@@ -296,7 +299,7 @@ Assumes about 5–8 hours a week. Adjust freely.
 | Camera bumped or lighting changes | Marked mount position; re-run calibration; auto-refresh the empty-surface reference |
 | Several items in the zone at once | "One item at a time" message for the prototype; multi-item is Milestone 7 |
 | Ambiguous items (greasy pizza box, coffee cups, soft plastics) | Explicit classes plus local rules in `bins.yaml`; default to Garbage when unsure |
-| Flicker / premature decisions | Motion gate, 0.60 threshold, N-frame voting, hold until the zone changes |
+| Flicker / premature decisions | 0.60 threshold, N-frame voting, hold until the item is removed; motion gate if needed |
 | Class imbalance | Oversample rare classes; collect more custom images for them |
 | Browser too slow | YOLO26n, zone crop + smaller input size (320–416), WebGPU backend, INT8 quantization |
 | Python and browser disagree | Compare raw outputs on the same saved image; fix preprocessing and resolution mismatches first |
