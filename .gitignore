@@ -3,3 +3,6 @@ runs/
 *.mp4
 *.pt
 .DS_Store
+*.zip
+data/
+models/

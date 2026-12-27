@@ -1,0 +1,101 @@
+# TACO category -> our class mapping, used by scripts/convert_taco.py
+#
+# `classes` is the FULL class list, in order (index = YOLO class id).
+# Keep this list identical for Stage A (TACO) and Stage B (own captures) so
+# the trained head lines up. Classes with 0 TACO examples (vegetation) are
+# fine: they get data in Stage B.
+#
+# `map` keys are TACO category names (exact). Anything not listed, or listed
+# as `drop`, is skipped. Dropped objects stay in the photo unlabeled, so the
+# model learns them as background: only drop things we will never sort.
+# Counts are TACO annotation counts.
+
+classes:
+  - plastic_bottle      # 0
+  - aluminum_can        # 1
+  - glass_bottle        # 2
+  - paper               # 3
+  - cardboard           # 4
+  - plastic_container   # 5  NEW: rigid plastic tubs/cups/containers (recyclable #1-7 in San José)
+  - vegetation          # 6  (no TACO data; Stage B)
+  - food_waste          # 7
+  - paper_cup           # 8
+  - chip_bag            # 9
+  - styrofoam           # 10
+  - soft_plastic        # 11
+  - other               # 12
+
+map:
+  # plastic_bottle
+  Clear plastic bottle: plastic_bottle          # 285
+  Other plastic bottle: plastic_bottle          # 50
+  # aluminum_can (metal food cans are also curbside recyclable)
+  Drink can: aluminum_can                       # 229
+  Food Can: aluminum_can                        # 34
+  # glass_bottle
+  Glass bottle: glass_bottle                    # 104
+  Glass jar: glass_bottle                       # 6
+  # paper
+  Normal paper: paper                           # 82
+  Magazine paper: paper                         # 12
+  Wrapping paper: paper                         # 12
+  Paper bag: paper                              # 27
+  # cardboard
+  Corrugated carton: cardboard                  # 64
+  Other carton: cardboard                       # 93
+  Egg carton: cardboard                         # 11
+  Toilet tube: cardboard                        # 5
+  # plastic_container
+  Disposable plastic cup: plastic_container     # 104
+  Other plastic cup: plastic_container          # 2
+  Disposable food container: plastic_container  # 38
+  Spread tub: plastic_container                 # 9
+  Tupperware: plastic_container                 # 4
+  Other plastic container: plastic_container    # 6
+  # food_waste
+  Food waste: food_waste                        # 8  (very few: needs Stage B / RealWaste)
+  # paper_cup
+  Paper cup: paper_cup                          # 67
+  # chip_bag
+  Crisp packet: chip_bag                        # 39
+  # styrofoam
+  Styrofoam piece: styrofoam                    # 112
+  Foam cup: styrofoam                           # 13
+  Foam food container: styrofoam                # 15
+  # soft_plastic
+  Plastic film: soft_plastic                    # 451
+  Other plastic wrapper: soft_plastic           # 260
+  Single-use carrier bag: soft_plastic          # 61
+  Garbage bag: soft_plastic                     # 31
+  Polypropylene bag: soft_plastic               # 3
+  Six pack rings: soft_plastic                  # 5
+  Plastic glooves: soft_plastic                 # 4
+  # other (all go to garbage; food-soiled or mixed-material items included)
+  Drink carton: other                           # 45  (cartons ARE recyclable in San José, but look unlike cardboard; revisit)
+  Meal carton: other                            # 30  food-soiled
+  Pizza box: other                              # 3   food-soiled
+  Tissues: other                                # 42
+  Aluminium foil: other                         # 62
+  Aluminium blister pack: other                 # 6
+  Carded blister pack: other                    # 1
+  Plastic bottle cap: other                     # 209
+  Metal bottle cap: other                       # 80
+  Plastic lid: other                            # 77
+  Metal lid: other                              # 10
+  Other plastic: other                          # 273
+  Plastic utensils: other                       # 37
+  Plastic straw: other                          # 157
+  Paper straw: other                            # 4
+  Pop tab: other                                # 99
+  Broken glass: other                           # 138
+  Glass cup: other                              # 6
+  Scrap metal: other                            # 20
+  Rope & strings: other                         # 29
+  Shoe: other                                   # 7
+  Squeezable tube: other                        # 7
+  Aerosol: other                                # 10
+  Battery: other                                # 2   (really hazardous waste)
+  Unlabeled litter: other                       # 517
+  # dropped
+  Cigarette: drop                               # 667 tiny butts; we won't sort these
+  Plastified paper bag: drop                    # 0
