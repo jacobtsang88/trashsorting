@@ -6,3 +6,7 @@ runs/
 *.zip
 data/
 models/
+.venv/
+__pycache__/
+my_model/
+yolo_detect.py
