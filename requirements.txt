@@ -1,0 +1,5 @@
+# Python 3.13
+# ultralytics pulls in torch, torchvision, opencv-python, numpy and pillow.
+ultralytics==8.4.254
+pyyaml          # configs/*.yaml, scripts/convert_taco.py
+pillow          # scripts/convert_taco.py (EXIF rotation, resizing)

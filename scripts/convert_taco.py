@@ -1,4 +1,7 @@
-"""Convert the TACO dataset (COCO JSON) into a YOLO detection dataset.
+"""
+Written with assistance of Claude.
+goal:
+Convert the TACO dataset (COCO JSON) into a YOLO detection dataset.
 
 Usage (from the repo root):
     python scripts/convert_taco.py
