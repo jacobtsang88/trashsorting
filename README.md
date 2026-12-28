@@ -1,7 +1,7 @@
 # Trash Sorting with YOLO26
 # IN PROGRESS
 
-**GOAL** - Point a camera (iPhone, via Continuity Camera) at an item of trash; a YOLO26 model detects it and labels it, and the label maps to **Recyclable**, **Compost**, or **Garbage** using San José rules (`configs/bins.yaml`).
+This program will allow the user to point a camera (such as an iPhone, with Continuity Camera or their laptop camera) at an item of trash; a YOLO26 model detects it and labels it, and the label maps to **Recyclable**, **Compost**, or **Garbage** using rules from the user's city/county.
 
 ---
 
