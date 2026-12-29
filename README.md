@@ -68,9 +68,11 @@ https://www.youtube.com/watch?v=r0RspiLG260
 ---
 
 **Colab notebook**
-https://colab.research.google.com/git...
+https://colab.research.google.com/github/EdjeElectronics/Train-and-Deploy-YOLO-Models/blob/main/Train_YOLO_Models.ipynb
+at the end, check that you have a my_model.zip downloaded and unzipped. You need this dir, since my scripts rely on the weights (my_model.pt) being in there.
 
 ---
+
 
 ## 6. Run the model live
 
@@ -89,7 +91,8 @@ or:
 
 ```bash
 curl -o yolo_detect.py https://raw.githubusercontent.com/EdjeElectronics/Train-and-Deploy-YOLO-Models/refs/heads/main/yolo_detect.py
-python yolo_detect.py --model models/my_model.pt --source usb1 --resolution 1280x720
+cd my_model
+python yolo_detect.py --model my_model.pt --source usb0 --resolution 1280x720
 ```
 
 **NOTE:**
