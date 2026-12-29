@@ -76,24 +76,11 @@ at the end, check that you have a my_model.zip downloaded and unzipped. You need
 
 ## 6. Run the model live
 
-you can either do:
----
-**Ultralytics command line**
+**Run this script to see boxes, object count, FPS in real time.** 
 
 ```bash
-yolo predict model=models/my_model.pt source=1 show=True
-```
----
-
-or:
----
-**use  tutorial's `yolo_detect.py`** (draws boxes, counts objects, shows FPS):
-
-```bash
-curl -o yolo_detect.py https://raw.githubusercontent.com/EdjeElectronics/Train-and-Deploy-YOLO-Models/refs/heads/main/yolo_detect.py
-cd my_model
-python yolo_detect.py --model my_model.pt --source usb0 --resolution 1280x720
+python scripts/yolo_detect.py --model my_model/my_model.pt --source usb1 --resolution 1280x720
 ```
 
 **NOTE:**
-- for `--source usb1` = camera number 1, just iterate through 0,1,2 till u find cam u want 
+- for `--source usb1`, camera 1 happens to be my continuity cam iphone, 0 is my webcam, just iterate through 0,1,2 till u find cam u want 
