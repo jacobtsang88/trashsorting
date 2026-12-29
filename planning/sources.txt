@@ -1,4 +1,0 @@
-https://docs.ultralytics.com/quickstart/
-https://docs.ultralytics.com/modes/predict/
-https://www.youtube.com/watch?v=r0RspiLG260
-https://www.youtube.com/redirect?event=video_description&redir_token=QVBBeU1haWh6SzRHUGNPYmNWQmpjLXlfLXA5V3xBTnNnTVlSSHh3Qm9JRXkzX3VnVjFyeFdqREl5VE9yajY2UWZrUFh6VEkzYjZ6WjcybVlUUUZ2eHdCSlVnVXlFZTEzbVRld3FheUpOU2VkR1Q3VExfSTd4YXhjUnQwNDd3T3c0&q=https%3A%2F%2Fcolab.research.google.com%2Fgithub%2FEdjeElectronics%2FTrain-and-Deploy-YOLO-Models%2Fblob%2Fmain%2FTrain_YOLO_Models.ipynb&v=r0RspiLG260

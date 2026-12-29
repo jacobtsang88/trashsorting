@@ -46,27 +46,26 @@
 # ==============================================================================
 # CLASS -> BIN MAPPING
 # ==============================================================================
+# One entry per class the model outputs, in model class-id order (the order
+# comes from configs/taco_map.yaml -> data.yaml `names`). Any class missing
+# here falls back to default_bin.
 default_bin: garbage
 
 bins:
-  # Recyclable
-  plastic_bottle: recyclable
-  aluminum_can: recyclable
-  glass_bottle: recyclable
-  paper: recyclable
-  cardboard: recyclable
-
-  # Compost (Note: for your prototype, you may want to keep food_waste mapped
-  # to 'compost' conceptually, OR map it to 'garbage' to match San José's cart!)
-  vegetation: compost
-  food_waste: garbage       # Flip to 'compost' if modeling a 3-bin commercial/home pile
-
-  # Garbage
-  paper_cup: garbage
-  chip_bag: garbage
-  styrofoam: garbage
-  soft_plastic: garbage
-  other: garbage
+  plastic_bottle: recyclable     # 0
+  aluminum_can: recyclable       # 1  (steel/tin food cans too)
+  glass_bottle: recyclable       # 2  (glass jars too)
+  paper: recyclable              # 3  clean paper, paper bags
+  cardboard: recyclable          # 4  boxes, egg cartons, cereal boxes
+  plastic_container: recyclable  # 5  rigid tubs, cups, food containers (#1–#7)
+  vegetation: compost            # 6  yard trimmings: the only true "compost" in San José
+  food_waste: compost            # 7  San José: food scraps go in the garbage cart
+                                 #    (can flip to 'compost' to model a 3-bin home/commercial setup)
+  paper_cup: garbage             # 8  plastic/wax lined
+  chip_bag: garbage              # 9  multi-layer mixed material
+  styrofoam: garbage             # 10 not accepted curbside
+  soft_plastic: garbage          # 11 film, bags, wrappers
+  other: garbage                 # 12 caps, lids, straws, foil, food-soiled cartons, ...
 
 # Runtime thresholds
 settings:

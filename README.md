@@ -1,7 +1,9 @@
 # Trash Sorting with YOLO26
 # IN PROGRESS
 
-This program will allow the user to point a camera (such as an iPhone, with Continuity Camera or their laptop camera) at an item of trash; a YOLO26 model detects it and labels it, and the label maps to **Recyclable**, **Compost**, or **Garbage** using rules from the user's city/county.
+This program will allow the user to point a camera (such as an iPhone, with Continuity Camera or their laptop camera) at an item of trash; a YOLO26 model detects it and labels it, and the label maps to Recyclable, Compost, or Garbage using rules from the user's city/county. 
+
+*maybe the end usecase can be a very lightweight novelty item on trashcan that scans whats about to go in and tells if its right/wrong (camera turns on when pedal pressed to open can?) something with UC Irvine bins maybe*
 
 ---
 
@@ -54,11 +56,11 @@ zip -r -0 ~/Downloads/taco_yolo.zip taco_yolo -x "*.DS_Store"
 cd ..
 ```
 
-(`-0` = no compression: JPEGs are already compressed, so zipping is much faster)
+- (`-0` = no compression: JPEGs are already compressed, so zipping is much faster)
 
 **Upload** `taco_yolo.zip` to **My Drive** in Google Drive.
 
-then, just follow this tutorial:
+then, just follow this tutorial from Edje Electronics:
 
 **video**
 https://www.youtube.com/watch?v=r0RspiLG260
