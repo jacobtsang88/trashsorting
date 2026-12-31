@@ -79,7 +79,10 @@ at the end, check that you have a my_model.zip downloaded and unzipped. You need
 **Run this script to see boxes, object count, FPS in real time.** 
 
 ```bash
-python scripts/yolo_detect.py --model my_model/my_model.pt --source usb1 --resolution 1280x720
+#python scripts/yolo_detect.py --model my_model/my_model.pt --source usb1 --resolution 1280x720
+#if ur not in scripts/ already:
+cd scripts 
+python bin_sorting.py 
 ```
 
 **NOTE:**
